@@ -1,15 +1,16 @@
+import json
 import socket
 import time
 from typing import Callable
 
 
 def escutar_servidor(
-    ao_receber_mensagem: Callable[[str], None],
+    ao_receber_mensagem: Callable[[dict], None],
     ao_mudar_status: Callable[[str, bool], None],
     ip: str = "127.0.0.1",
     porta: int = 5000,
 ) -> None:
-    """Mantém conexão TCP persistente com o SRV para receber senhas chamadas."""
+    """Mantém conexão TCP persistente com o SRV trocando mensagens JSON."""
     while True:
         try:
             ao_mudar_status("Conectando ao servidor...", False)
@@ -17,8 +18,9 @@ def escutar_servidor(
                 s.settimeout(5.0)
                 s.connect((ip, porta))
 
-                # Handshake identificando este cliente como painel TV
-                s.sendall("TV:REGISTRAR\n".encode("utf-8"))
+                # Handshake identificando este cliente como painel TV em JSON
+                handshake = json.dumps({"origem": "TV", "acao": "REGISTRAR"}) + "\n"
+                s.sendall(handshake.encode("utf-8"))
 
                 # Remove timeout para aguardar chamadas por tempo indeterminado
                 s.settimeout(None)
@@ -34,7 +36,12 @@ def escutar_servidor(
                     for linha in texto.splitlines():
                         linha_limpa = linha.strip()
                         if linha_limpa:
-                            ao_receber_mensagem(linha_limpa)
+                            try:
+                                payload = json.loads(linha_limpa)
+                                if isinstance(payload, dict):
+                                    ao_receber_mensagem(payload)
+                            except json.JSONDecodeError:
+                                pass
 
         except Exception:
             ao_mudar_status("Servidor offline. Reconectando em 3s...", False)
