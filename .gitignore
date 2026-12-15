@@ -1,0 +1,45 @@
+# --- Python ---
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# --- Node.js / JavaScript / TypeScript ---
+node_modules/
+dist/
+build/
+.env
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# --- Java ---
+*.class
+*.jar
+*.war
+*.ear
+target/
+.gradle/
+build/
+
+# --- C / C++ / Rust ---
+*.o
+*.out
+*.exe
+/target/
+
+# --- IDEs e Editores ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# --- Sistema Operacional ---
+.DS_Store
+Thumbs.db
