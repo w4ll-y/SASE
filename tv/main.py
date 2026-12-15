@@ -114,20 +114,12 @@ class TerminalVisualizacaoApp:
         cor = "#34d399" if conectado else "#f87171"
         self.status_label.config(text=texto, fg=cor)
 
-    def _agendar_nova_chamada(self, mensagem: str) -> None:
-        self.root.after(0, self._exibir_chamada, mensagem)
+    def _agendar_nova_chamada(self, payload: dict) -> None:
+        self.root.after(0, self._exibir_chamada, payload)
 
-    def _exibir_chamada(self, mensagem: str) -> None:
-        # Aceita formatos "N1;Guichê 02", "N1 - Guichê 02" ou apenas "N1"
-        if ";" in mensagem:
-            senha, guiche = mensagem.split(";", 1)
-        elif "-" in mensagem:
-            senha, guiche = mensagem.split("-", 1)
-        else:
-            senha, guiche = mensagem, "Dirija-se ao atendimento"
-
-        senha = senha.strip()
-        guiche = guiche.strip()
+    def _exibir_chamada(self, payload: dict) -> None:
+        senha = str(payload.get("senha", "---")).strip()
+        guiche = str(payload.get("guiche", "Dirija-se ao atendimento")).strip()
 
         # Destaca visualmente em amarelo/âmbar se for senha Preferencial (P)
         cor_senha = "#fbbf24" if senha.upper().startswith("P") else "#38bdf8"

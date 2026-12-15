@@ -17,7 +17,7 @@ O sistema é composto por 4 módulos independentes que se comunicam via **Socket
 
 Para manter o **SRV** como único servidor central da arquitetura — evitando a necessidade de abrir portas locais nas máquinas das TVs e facilitando o funcionamento em redes locais/NAT —, a **TV atua como um cliente TCP com conexão persistente**.
 
-Ao iniciar, a TV conecta-se ao SRV, envia um handshake de identificação (`TV:REGISTRAR\n`) e permanece em escuta contínua (com reconexão automática caso o servidor fique indisponível). A TV não controla filas nem numeração de guichês: ela apenas recebe a mensagem pronta enviada pelo SRV e atualiza o painel visual e o histórico.
+Ao iniciar, a TV conecta-se ao SRV, envia um handshake de identificação em JSON (`{"origem": "TV", "acao": "REGISTRAR"}\n`) e permanece em escuta contínua (com reconexão automática caso o servidor fique indisponível). A TV não controla filas nem numeração de guichês: ela apenas recebe a mensagem JSON pronta enviada pelo SRV e atualiza o painel visual e o histórico.
 
 ---
 
@@ -33,7 +33,7 @@ tv/
 ### Descrição dos Componentes
 
 - **`cliente_rede.py`**
-  - `escutar_servidor(ao_receber_mensagem, ao_mudar_status, ip="127.0.0.1", porta=5000)`: mantém uma conexão TCP (`AF_INET`, `SOCK_STREAM`) persistente com o SRV. Envia o handshake `TV:REGISTRAR\n`, executa um loop contínuo de leitura (`recv`) com tratamento de fragmentação/quebra de linha (`splitlines()`) e realiza reconexão automática a cada `3` segundos em caso de queda ou indisponibilidade do servidor.
+  - `escutar_servidor(ao_receber_mensagem, ao_mudar_status, ip="127.0.0.1", porta=5000)`: mantém uma conexão TCP (`AF_INET`, `SOCK_STREAM`) persistente com o SRV trocando mensagens JSON. Envia o handshake `{"origem": "TV", "acao": "REGISTRAR"}\n`, executa um loop contínuo de leitura (`recv`) com tratamento de fragmentação/quebra de linha (`splitlines()`) e desserialização `json.loads`, realizando reconexão automática a cada `3` segundos em caso de queda ou indisponibilidade do servidor.
 - **`main.py`**
   - Interface gráfica construída com `Tkinter` e `threading` (executando `escutar_servidor` em uma thread daemon para não travar a UI).
   - Exibe em destaque a senha atual (com diferenciação visual por cor para senhas Preferenciais `P` e Normais `N`), o guichê/local de atendimento, o status da conexão com o servidor, alerta sonoro (`bell()`) a cada nova chamada e o histórico das últimas **6** chamadas.
@@ -78,24 +78,30 @@ Esta seção define o contrato exato esperado entre a **TV** e o **SRV**.
 | **Protocolo de Transporte** | TCP (`AF_INET`, `SOCK_STREAM`) |
 | **Endereço IP padrão** | `127.0.0.1` |
 | **Porta padrão** | `5000` |
-| **Codificação** | `UTF-8` |
+| **Formato das mensagens** | JSON delimitado por `\n` (`UTF-8`) |
 | **Reconexão automática** | A cada `3` segundos |
 
 ### 1. Handshake inicial (TV → SRV)
 
-Logo após estabelecer a conexão TCP, a TV envia:
+Logo após estabelecer a conexão TCP, a TV envia um objeto JSON terminado em `\n`:
 
-```text
-TV:REGISTRAR\n
+```json
+{"origem": "TV", "acao": "REGISTRAR"}
 ```
 
-> **Importante para o SRV:** Ao receber `TV:REGISTRAR\n`, o SRV **não deve fechar o socket**. Ele deve manter essa conexão aberta e armazená-la em uma lista/conjunto de TVs conectadas para realizar o broadcast das chamadas em tempo real.
+> **Importante para o SRV:** Ao receber `{"origem": "TV", "acao": "REGISTRAR"}`, o SRV **não deve fechar o socket**. Ele deve manter essa conexão aberta e armazená-la em uma lista/conjunto de TVs conectadas para realizar o broadcast das chamadas em tempo real.
 
 ### 2. Mensagens de chamada (SRV → TV)
 
-Sempre que um guichê (TA) chamar uma senha, o SRV deve enviar para todas as TVs conectadas uma linha no formato `SENHA;GUICHE\n`:
+Sempre que um guichê (TA) chamar uma senha, o SRV deve enviar para todas as TVs conectadas um objeto JSON terminado em `\n` contendo as chaves `senha` e `guiche`:
 
-- **Exemplo Normal:** `N1;Guichê 01\n`
-- **Exemplo Preferencial:** `P1;Guichê 02\n`
+- **Exemplo Normal:**
+  ```json
+  {"senha": "N1", "guiche": "Guichê 01"}
+  ```
+- **Exemplo Preferencial:**
+  ```json
+  {"senha": "P1", "guiche": "Guichê 02"}
+  ```
 
-Cada mensagem deve terminar com `\n` para que o tratamento de fragmentação (`splitlines()`) na TV separe corretamente múltiplas chamadas enviadas em sequência.
+Cada mensagem JSON deve terminar com `\n` para que o tratamento de fragmentação (`splitlines()`) na TV separe e faça o parse (`json.loads`) corretamente de múltiplas chamadas enviadas em sequência.
