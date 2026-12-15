@@ -29,6 +29,7 @@ export class RegisterSeaByTypeUseCase implements UseCase<RegisterByTypeInput, Re
         const index = lastSea ? lastSea.index + 1 : 1;
 
         const sea = Sea.create(input.type, index, input.ts);
+        this.serviceQueue.register(sea);
 
         return {
             value: sea.value,

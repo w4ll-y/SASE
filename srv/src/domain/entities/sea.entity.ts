@@ -45,12 +45,12 @@ export class Sea {
     }
 
     public sended(instante: Date, ta: string): void {
-        if (this._status !== SeaStatus.ENVIADO) {
+        if (this._status === SeaStatus.ENVIADO) {
             throw new ValidationError(`senha já foi enviada anteriormente`);
         }
 
         this._sendedAt = instante;
         this._ta = ta;
-        this._status = SeaStatus.EM_ANDAMENTO;
+        this._status = SeaStatus.ENVIADO;
     }
 }

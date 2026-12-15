@@ -5,10 +5,18 @@ export class ServiceQueue {
     private filaN: Sea[] = [];
     private filaP: Sea[] = [];
     private sequenceN: number = 0;
-    
+    private lastNormal: Sea | undefined;
+    private lastPreferential: Sea | undefined;
+
     public register(sea: Sea): void {
-        (sea.isPreferencial() ? this.filaP : this.filaN).push(sea);
-    }   
+        if (sea.isPreferencial()) {
+            this.filaP.push(sea);
+            this.lastPreferential = sea;
+        } else {
+            this.filaN.push(sea);
+            this.lastNormal = sea;
+        }
+    }
 
     public next(ta: string): Sea | undefined {
         const nextIsP = this.sequenceN >= 2 && this.filaP.length > 0;
@@ -28,6 +36,8 @@ export class ServiceQueue {
     }
 
     public last(type: SeaType): Sea | undefined {
-        return (type === SeaTypeEnum.PREFERENCIAL ? this.filaP : this.filaN).slice(-1)[0];
+        return type === SeaTypeEnum.PREFERENCIAL
+            ? this.lastPreferential
+            : this.lastNormal;
     }
 }
