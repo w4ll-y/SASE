@@ -31,7 +31,7 @@ ts/
 ### Descrição dos Componentes
 
 - **`cliente_rede.py`**
-  - `solicitar_senha(tipo: str, ip: str = "127.0.0.1", porta: int = 5000) -> str`: abre uma conexão TCP (`AF_INET`, `SOCK_STREAM`) com timeout de `3.0` segundos, envia a mensagem formatada em UTF-8 (`TS:<tipo>\n`), aguarda a resposta do servidor e retorna a senha recebida (ou uma mensagem descritiva em caso de erro de rede, timeout ou conexão recusada).
+  - `solicitar_senha(tipo: str, ip: str = "127.0.0.1", porta: int = 5000) -> str`: abre uma conexão TCP (`AF_INET`, `SOCK_STREAM`) com timeout de `3.0` segundos, envia a requisição em JSON (`{"origem": "TS", "tipo": "<tipo>"}\n`) em UTF-8, aguarda a resposta JSON do servidor e retorna o valor do campo `"senha"` (ou uma mensagem descritiva em caso de erro de rede, timeout, conexão recusada, JSON inválido ou campo `"senha"` ausente).
 - **`main.py`**
   - `TerminalSenhasApp`: classe da interface gráfica construída com `Tkinter`. Possui um visor central e dois botões (**Senha Normal** e **Senha Preferencial**).
   - Utiliza `threading.Thread` para executar `solicitar_senha` em segundo plano, evitando que a interface trave durante a comunicação de rede, e atualiza o visor via `root.after(...)`.
@@ -83,20 +83,35 @@ Esta seção define o contrato exato esperado entre o **TS** e o **SRV**.
 | **Protocolo de Transporte** | TCP (`AF_INET`, `SOCK_STREAM`) |
 | **Endereço IP padrão** | `127.0.0.1` |
 | **Porta padrão** | `5000` |
-| **Codificação** | `UTF-8` |
+| **Formato das mensagens** | JSON delimitado por `\n` (`UTF-8`) |
 | **Timeout de conexão/leitura** | `3.0` segundos |
 
 ### Mensagem enviada pelo TS → SRV
 
-O TS envia uma única linha terminada em quebra de linha (`\n`):
+O TS envia um objeto JSON em uma única linha terminada em `\n`:
 
-- **Senha Normal:** `TS:N\n`
-- **Senha Preferencial:** `TS:P\n`
+- **Senha Normal:**
+  ```json
+  {"origem": "TS", "tipo": "N"}
+  ```
+- **Senha Preferencial:**
+  ```json
+  {"origem": "TS", "tipo": "P"}
+  ```
 
 ### Resposta esperada do SRV → TS
 
-O SRV deve responder com a senha gerada em texto UTF-8 (preferencialmente terminada em `\n`, pois o TS aplica `.strip()`):
+O SRV deve responder com um objeto JSON em UTF-8 contendo a chave `"senha"` (preferencialmente terminado em `\n`, pois o TS aplica `.strip()`):
 
-- **Exemplo Normal:** `N1\n` (ou `N2\n`, `N3\n`, ...)
-- **Exemplo Preferencial:** `P1\n` (ou `P2\n`, `P3\n`, ...)
-- **Resposta vazia:** tratada pelo TS como erro (`"Erro: Resposta vazia do servidor"`).
+- **Exemplo Normal:**
+  ```json
+  {"senha": "N1"}
+  ```
+- **Exemplo Preferencial:**
+  ```json
+  {"senha": "P1"}
+  ```
+- **Tratamento de erros no TS:**
+  - Resposta vazia: `"Erro: Resposta vazia do servidor"`
+  - Resposta fora do formato JSON: `"Erro: Resposta inválida do servidor (não é JSON)"`
+  - JSON sem a chave `"senha"`: `"Erro: Campo 'senha' ausente"`
