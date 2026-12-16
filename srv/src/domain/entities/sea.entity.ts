@@ -1,10 +1,12 @@
-import { ValidationError } from "../error/sea.error";
-import { assertSeaTypeValid, SeaType } from "../sea-type";
+import { ValidationError } from "../error/sea.error.ts";
+import { assertSeaTypeValid, SeaType } from "../sea-type.ts";
 
-export enum SeaStatus {
-    EM_ANDAMENTO = 1,
-    ENVIADO = 2
-}
+export const SeaStatus = {
+  EM_ANDAMENTO: 1,
+  ENVIADO: 2,
+} as const;
+
+export type SeaStatus = (typeof SeaStatus)[keyof typeof SeaStatus];
 
 export class Sea {
     readonly type: SeaType;

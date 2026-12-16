@@ -1,11 +1,11 @@
-import { SrvError } from "./error";
+import { SrvError } from "./error.ts";
 
 export class ValidationError extends SrvError {
-    constructor(
-        readonly detail: string
-    ) {
-        const message = `Valor da senha é inválida: ${detail}.`;
+    readonly detail: string;
 
+    constructor(detail: string) {
+        const message = `Valor da senha é inválida: ${detail}.`;
         super(message, 400);
+        this.detail = detail;
     }
 }

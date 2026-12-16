@@ -1,12 +1,17 @@
-import { ResponseObject } from "../../shared/response-object";
+import type { ResponseObject } from "../../shared/response-object.ts";
 
 export class SrvError extends Error {
+    readonly statusCode: number;
+    readonly instant: Date;
+
     constructor(
-        readonly message: string,
-        readonly statusCode: number = 500,
-        readonly instant: Date = new Date()
+        message: string,
+        statusCode: number = 500,
+        instant: Date = new Date()
     ) {
         super(message);
+        this.statusCode = statusCode;
+        this.instant = instant;
     }
 
     toResponseObject(): ResponseObject {
