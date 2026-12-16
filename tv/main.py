@@ -118,8 +118,8 @@ class TerminalVisualizacaoApp:
         self.root.after(0, self._exibir_chamada, payload)
 
     def _exibir_chamada(self, payload: dict) -> None:
-        senha = str(payload.get("senha", "---")).strip()
-        guiche = str(payload.get("guiche", "Dirija-se ao atendimento")).strip()
+        senha = str(payload.get("sea", "---")).strip()
+        guiche = str(payload.get("ta", "Dirija-se ao atendimento")).strip()
 
         # Destaca visualmente em amarelo/âmbar se for senha Preferencial (P)
         cor_senha = "#fbbf24" if senha.upper().startswith("P") else "#38bdf8"

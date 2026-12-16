@@ -14,7 +14,8 @@ def solicitar_proxima_senha():
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as conexao:
         conexao.settimeout(socket_timeout)
         conexao.connect((server_host, server_port))
-        conexao.sendall(json.dumps({"comando": "PROXIMA"}).encode("utf-8") + b"\n")
+        payload = {"cmd": "PROXIMA", "ta": ta_identificador}
+        conexao.sendall(json.dumps(payload).encode("utf-8") + b"\n")
         dados = bytearray()
         while True:
             trecho = conexao.recv(4096)
@@ -28,10 +29,20 @@ def solicitar_proxima_senha():
     resposta = json.loads(dados.split(b"\n", 1)[0].decode("utf-8"))
     if not isinstance(resposta, dict) or "status" not in resposta:
         raise ValueError("Resposta do servidor sem status válido")
-    if resposta["status"] == "ok":
-        for campo in ("valor", "instante"):
+    status = resposta["status"]
+    if status == "ok":
+        for campo in ("seaValue", "instantDate", "ta"):
             if not isinstance(resposta.get(campo), str) or not resposta[campo].strip():
-                raise ValueError("Resposta do servidor sem valor ou instante válido")
+                raise ValueError(
+                    "Resposta do servidor sem seaValue, instantDate ou ta válido"
+                )
+    elif status == "vazio":
+        pass
+    elif status == "error":
+        if not isinstance(resposta.get("value"), str) or not resposta["value"].strip():
+            raise ValueError("Resposta de erro do servidor sem detalhes")
+    else:
+        raise ValueError("Resposta do servidor com status desconhecido")
     return resposta
 
 
@@ -164,13 +175,18 @@ class TerminalAtendimento:
         if erro:
             self.status.configure(text=erro, fg="firebrick")
         elif resposta["status"] == "ok":
-            self.visor.configure(text=resposta["valor"])
-            self.instante.configure(text=resposta["instante"])
+            self.visor.configure(text=resposta["seaValue"])
+            self.instante.configure(text=resposta["instantDate"])
             self.status.configure(text="Senha chamada. Pronto para atender", fg="darkgreen")
-        else:
+        elif resposta["status"] == "vazio":
             self.status.configure(
                 text="Fila vazia: não há senhas aguardando atendimento no momento",
                 fg="gray25",
+            )
+        elif resposta["status"] == "error":
+            self.status.configure(
+                text=f"Erro: {resposta['value']}",
+                fg="firebrick",
             )
 
     def fechar(self):

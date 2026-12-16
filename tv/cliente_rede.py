@@ -19,29 +19,35 @@ def escutar_servidor(
                 s.connect((ip, porta))
 
                 # Handshake identificando este cliente como painel TV em JSON
-                handshake = json.dumps({"origem": "TV", "acao": "REGISTRAR"}) + "\n"
+                handshake = json.dumps({"cmd": "REGISTRAR_TV"}) + "\n"
                 s.sendall(handshake.encode("utf-8"))
 
                 # Remove timeout para aguardar chamadas por tempo indeterminado
                 s.settimeout(None)
                 ao_mudar_status(f"Online ({ip}:{porta})", True)
 
+                buffer = b""
                 while True:
                     dados = s.recv(1024)
                     # Em TCP, recv() vazio significa que o servidor encerrou a conexão
                     if not dados:
                         break
 
-                    texto = dados.decode("utf-8")
-                    for linha in texto.splitlines():
+                    buffer += dados
+                    while b"\n" in buffer:
+                        linha, buffer = buffer.split(b"\n", 1)
                         linha_limpa = linha.strip()
-                        if linha_limpa:
-                            try:
-                                payload = json.loads(linha_limpa)
-                                if isinstance(payload, dict):
-                                    ao_receber_mensagem(payload)
-                            except json.JSONDecodeError:
-                                pass
+                        if not linha_limpa:
+                            continue
+                        try:
+                            payload = json.loads(linha_limpa.decode("utf-8"))
+                        except (json.JSONDecodeError, UnicodeDecodeError):
+                            continue
+                        if isinstance(payload, dict) and payload.get("evt") == "CHAMADA":
+                            ao_receber_mensagem(payload)
+
+                    if len(buffer) > 65536:
+                        break
 
         except Exception:
             ao_mudar_status("Servidor offline. Reconectando em 3s...", False)

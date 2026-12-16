@@ -3,6 +3,9 @@ import tkinter as tk
 from cliente_rede import solicitar_senha
 
 
+ts_identificador = "TS1"
+
+
 class TerminalSenhasApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
@@ -94,7 +97,7 @@ class TerminalSenhasApp:
         )
 
         def tarefa() -> None:
-            resposta = solicitar_senha(tipo)
+            resposta = solicitar_senha(tipo, ts_id=ts_identificador)
             self.root.after(0, self._atualizar_visor, resposta)
 
         threading.Thread(target=tarefa, daemon=True).start()
