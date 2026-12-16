@@ -10,8 +10,13 @@ export class TcpTvNotifier implements NotifyTvPort {
     this.registry = registry;
   }
 
-  notify(seaValue: string, _sendedAt: Date, ta: string): void {
-    const event: Event = { evt: "CHAMADA", sea: seaValue, ta };
+  notify(seaValue: string, sendedAt: Date, ta: string): void {
+    const event: Event = {
+      evt: "CHAMADA",
+      sea: seaValue,
+      ta,
+      instantDate: sendedAt.toISOString(),
+    };
     const line = serialize(event);
 
     for (const socket of this.registry.all()) {

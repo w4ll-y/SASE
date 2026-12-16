@@ -51,6 +51,7 @@ export type CallEvent = {
   evt: "CHAMADA";
   sea: string;
   ta: string;
+  instantDate: string;
 };
 
 export type Event = CallEvent;

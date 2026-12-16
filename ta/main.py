@@ -2,12 +2,21 @@ import json
 import socket
 import threading
 import tkinter as tk
+from datetime import datetime
 
 
 server_host = "127.0.0.1"
 server_port = 5000
 ta_identificador = "TA 01"
 socket_timeout = 5.0
+
+
+def formatar_data_hora(valor: str) -> str:
+    try:
+        data = datetime.fromisoformat(valor.replace("Z", "+00:00"))
+        return data.astimezone().strftime("%d/%m/%Y %H:%M:%S")
+    except (ValueError, TypeError):
+        return valor
 
 
 def solicitar_proxima_senha():
@@ -176,7 +185,9 @@ class TerminalAtendimento:
             self.status.configure(text=erro, fg="firebrick")
         elif resposta["status"] == "ok":
             self.visor.configure(text=resposta["seaValue"])
-            self.instante.configure(text=resposta["instantDate"])
+            self.instante.configure(
+                text=f"Chamada em {formatar_data_hora(resposta['instantDate'])}"
+            )
             self.status.configure(text="Senha chamada. Pronto para atender", fg="darkgreen")
         elif resposta["status"] == "vazio":
             self.status.configure(

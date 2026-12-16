@@ -1,6 +1,15 @@
 import threading
 import tkinter as tk
+from datetime import datetime
 from cliente_rede import escutar_servidor
+
+
+def formatar_data_hora(valor: str) -> str:
+    try:
+        data = datetime.fromisoformat(valor.replace("Z", "+00:00"))
+        return data.astimezone().strftime("%d/%m/%Y %H:%M:%S")
+    except (ValueError, TypeError):
+        return valor
 
 
 class TerminalVisualizacaoApp:
@@ -70,12 +79,21 @@ class TerminalVisualizacaoApp:
 
         self.guiche_label = tk.Label(
             card_atual,
-            text="Aguardando chamada",
+            text="GUICHÊ: ---",
             font=("Arial", 22, "bold"),
             bg="#1e293b",
             fg="#e2e8f0",
         )
-        self.guiche_label.pack(pady=(10, 40))
+        self.guiche_label.pack(pady=(10, 8))
+
+        self.data_label = tk.Label(
+            card_atual,
+            text="",
+            font=("Arial", 12),
+            bg="#1e293b",
+            fg="#94a3b8",
+        )
+        self.data_label.pack(pady=(0, 28))
 
         # Card do Histórico
         card_hist = tk.Frame(
@@ -119,17 +137,22 @@ class TerminalVisualizacaoApp:
 
     def _exibir_chamada(self, payload: dict) -> None:
         senha = str(payload.get("sea", "---")).strip()
-        guiche = str(payload.get("ta", "Dirija-se ao atendimento")).strip()
+        guiche = str(payload.get("ta", "---")).strip()
+        instant_date = str(payload.get("instantDate", "")).strip()
+        data_formatada = formatar_data_hora(instant_date) if instant_date else ""
 
         # Destaca visualmente em amarelo/âmbar se for senha Preferencial (P)
         cor_senha = "#fbbf24" if senha.upper().startswith("P") else "#38bdf8"
 
         self.senha_label.config(text=senha, fg=cor_senha)
-        self.guiche_label.config(text=guiche)
+        self.guiche_label.config(text=f"GUICHÊ: {guiche}")
+        self.data_label.config(
+            text=f"Enviada em {data_formatada}" if data_formatada else ""
+        )
         self.root.bell()
 
         # Atualiza histórico (mantém até 6 itens mais recentes)
-        registro = f"{senha}  •  {guiche}"
+        registro = f"{senha}  •  GUICHÊ: {guiche}"
         self.historico.insert(0, registro)
         self.historico = self.historico[:6]
 

@@ -1,16 +1,25 @@
 import threading
 import tkinter as tk
+from datetime import datetime
 from cliente_rede import solicitar_senha
 
 
 ts_identificador = "TS1"
 
 
+def formatar_data_hora(valor: str) -> str:
+    try:
+        data = datetime.fromisoformat(valor.replace("Z", "+00:00"))
+        return data.astimezone().strftime("%d/%m/%Y %H:%M:%S")
+    except (ValueError, TypeError):
+        return valor
+
+
 class TerminalSenhasApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title("Terminal de Senhas")
-        self.root.geometry("420x320")
+        self.root.geometry("420x360")
         self.root.resizable(False, False)
         self.root.configure(bg="#f4f6f8")
 
@@ -48,8 +57,17 @@ class TerminalSenhasApp:
         )
         self.visor_label.pack(expand=True, fill="both", padx=10, pady=10)
 
+        self.instante = tk.Label(
+            self.root,
+            text="Aguardando geração",
+            font=("Arial", 10),
+            bg="#f4f6f8",
+            fg="#6b7280",
+        )
+        self.instante.pack(pady=(0, 4))
+
         botoes_frame = tk.Frame(self.root, bg="#f4f6f8")
-        botoes_frame.pack(pady=24)
+        botoes_frame.pack(pady=20)
 
         self.btn_normal = tk.Button(
             botoes_frame,
@@ -95,6 +113,7 @@ class TerminalSenhasApp:
             font=("Arial", 14, "normal"),
             fg="#6b7280",
         )
+        self.instante.config(text="", fg="#6b7280")
 
         def tarefa() -> None:
             resposta = solicitar_senha(tipo, ts_id=ts_identificador)
@@ -102,18 +121,24 @@ class TerminalSenhasApp:
 
         threading.Thread(target=tarefa, daemon=True).start()
 
-    def _atualizar_visor(self, resposta: str) -> None:
-        if resposta.lower().startswith("erro"):
+    def _atualizar_visor(self, resposta: dict) -> None:
+        if not resposta.get("ok"):
             self.visor_label.config(
-                text=resposta,
+                text=str(resposta.get("message", "Erro: falha ao solicitar senha")),
                 font=("Arial", 13, "bold"),
                 fg="#dc2626",
             )
+            self.instante.config(text="", fg="#6b7280")
         else:
             self.visor_label.config(
-                text=resposta,
+                text=str(resposta.get("seaValue", "")),
                 font=("Arial", 28, "bold"),
                 fg="#111827",
+            )
+            instant_date = str(resposta.get("instantDate", ""))
+            self.instante.config(
+                text=f"Gerada em {formatar_data_hora(instant_date)}",
+                fg="#6b7280",
             )
         self._definir_estado_botoes(True)
 
